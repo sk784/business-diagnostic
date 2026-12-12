@@ -1,17 +1,60 @@
-# business_diagnostic
+# Бизнес Диагност
 
-A new Flutter project.
+**Финансовый помощник владельца малого бизнеса**: помогает понять текущую прибыль, оценить устойчивость бизнеса, рассчитать варианты достижения финансовой цели и сохранить конкретный план действий.
 
-## Getting Started
+**Онлайн-версия:** https://sk784.github.io/business-diagnostic/ (после включения GitHub Pages и успешной публикации).
 
-This project is a starting point for a Flutter application.
+## Для кого
 
-A few resources to get you started if this is your first Flutter project:
+Для владельцев небольших магазинов, салонов, кафе и других предприятий, которым нужно быстро оценить экономику бизнеса без сложной бухгалтерской системы.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Возможности
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+1. **Мой бизнес:** ввод месячной выручки, переменных и постоянных расходов, включая отдельные дополнительные статьи; демонстрационный пример.
+2. **Диагностика:** расчёт прибыли, рентабельности, точки безубыточности и запаса финансовой прочности.
+3. **Финансовая цель:** расчёт необходимых изменений и сравнение отдельных и комбинированных стратегий.
+4. **Симулятор:** интерактивное изменение выручки и расходов с пересчётом прогнозируемой прибыли.
+5. **Мой план:** сохранение финансовых ориентиров и чек-листа действий с учётом вида бизнеса.
+
+Финансовые результаты — **сценарные расчёты по введённым данным**, а не гарантия будущей прибыли. Для точных решений необходимо учитывать налоги, сезонность, структуру платежей и особенности конкретного бизнеса.
+
+## Технологии
+
+- Flutter / Dart, Flutter Web
+- flutter_bloc, fl_chart
+- shared_preferences для локального хранения введённых данных и плана
+- PWA с собственным Service Worker и предварительным кэшированием сборки
+- GitHub Actions и GitHub Pages
+
+Без сервера, регистрации и платных API. Данные сохраняются в браузере пользователя; очистка данных сайта может удалить их.
+
+## Запуск локально
+
+Требуется Flutter SDK **3.41.4** или совместимый.
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter run -d chrome
+```
+
+## Сборка и офлайн-режим
+
+```bash
+flutter build web --release --base-href /business-diagnostic/ --no-web-resources-cdn --pwa-strategy=none
+python3 tools/prepare_offline.py
+```
+
+Сборка расположена в `build/web`. Для проверки PWA используйте HTTP-сервер или HTTPS-хостинг: открытие `index.html` как локального файла не подходит. Офлайн-доступ доступен **после успешного первого онлайн-запуска и установки кэша**; проверьте его отдельно через DevTools → Network → Offline.
+
+## CI/CD
+
+Workflow `.github/workflows/publish.yml` запускается при push в `main`, выполняет `flutter analyze`, `flutter test`, сборку Web, подготовку офлайн-кэша и развёртывание на GitHub Pages. В **Settings → Pages → Build and deployment** необходимо выбрать **GitHub Actions**.
+
+## Ограничения MVP
+
+- Нет пользовательских аккаунтов и синхронизации между устройствами.
+- Отсутствует подключение к бухгалтерским системам или банковским данным.
+- Чек-лист отмечается вручную; приложение не отслеживает реальное выполнение финансовых целей.
+- Модель предназначена для планирования операционной прибыли, а не полноценного бухгалтерского учёта или прогноза денежного потока.
