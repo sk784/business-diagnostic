@@ -112,6 +112,12 @@ class BusinessApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: teal),
         scaffoldBackgroundColor: const Color(0xfff0f4f7),
         fontFamily: 'Arial',
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+        ),
         inputDecorationTheme: const InputDecorationTheme(
           border: OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(12)),
@@ -163,6 +169,7 @@ class _DashboardState extends State<Dashboard> {
           hero(
             b,
             c,
+            onStart: () => navigate(1),
             onDemo: () async {
               await c.update(BusinessInput.demo(), demo: true);
               if (!context.mounted) return;
@@ -279,21 +286,43 @@ class _DashboardState extends State<Dashboard> {
               child: const Text('Сбросить сценарий'),
             ),
             const Divider(),
-            const Text('Сценарная прибыль', style: TextStyle(color: muted)),
-            TweenAnimationBuilder<double>(
-              tween: Tween(end: p.profit),
-              duration: const Duration(milliseconds: 250),
-              builder: (_, v, _) => Text(
-                money(v),
-                style: TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.bold,
-                  color: v < 0 ? Colors.red.shade800 : teal,
-                ),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: p.profit < 0
+                    ? const Color(0xffffeeee)
+                    : const Color(0xffedf7f5),
+                borderRadius: BorderRadius.circular(14),
               ),
-            ),
-            Text(
-              'Изменение: ${p.profit - b.profit >= 0 ? '+' : ''}${money(p.profit - b.profit)}',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Сценарная прибыль',
+                    style: TextStyle(color: muted),
+                  ),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(end: p.profit),
+                    duration: const Duration(milliseconds: 250),
+                    builder: (_, v, _) => Text(
+                      money(v),
+                      style: TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.bold,
+                        color: v < 0 ? Colors.red.shade800 : teal,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    'Изменение: ${p.profit - b.profit >= 0 ? '+' : ''}${money(p.profit - b.profit)}',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: p.profit < b.profit ? Colors.red.shade800 : teal,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ]),
           panel('Сравнение сценариев', [
@@ -494,7 +523,8 @@ class _DashboardState extends State<Dashboard> {
       final body = SingleChildScrollView(
         key: ValueKey(page),
         padding: EdgeInsets.all(wide ? 28 : 16),
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1150),
             child: content,
@@ -668,6 +698,19 @@ Widget slider(
       divisions: (max - min).round(),
       onChanged: change,
     ),
+    Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          '${min.toStringAsFixed(0)}$suffix',
+          style: const TextStyle(color: muted, fontSize: 12),
+        ),
+        Text(
+          '+${max.toStringAsFixed(0)}$suffix',
+          style: const TextStyle(color: muted, fontSize: 12),
+        ),
+      ],
+    ),
   ],
 );
 BarChartGroupData bars(int x, double a, double b) => BarChartGroupData(
@@ -723,41 +766,56 @@ class _InputPanelState extends State<InputPanel> {
     (s ?? '').replaceAll(RegExp(r'\s'), '').replaceAll(',', '.'),
   );
   @override
-  Widget build(BuildContext context) => panel('02 / Ваши показатели', [
+  Widget build(BuildContext context) => panel('Ваши показатели', [
     Form(
       key: form,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (int i = 0; i < 4; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: TextFormField(
-                controller: fields[i],
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: [
-                    'Продажи / месяц',
-                    'Средний чек, ₽',
-                    'Переменные затраты, %',
-                    'Постоянные расходы, ₽',
-                  ][i],
-                ),
-                validator: (s) {
-                  final v = parse(s);
-                  if (v == null || !v.isFinite || v < 0 || v > 1e12) {
-                    return 'Введите число от 0 до 1 трлн';
-                  }
-                  if (i == 0 && v != v.roundToDouble()) {
-                    return 'Введите целое число';
-                  }
-                  if (i == 2 && v > 100) return 'Допустимо 0–100%';
-                  return null;
-                },
-              ),
-            ),
+          LayoutBuilder(
+            builder: (context, box) {
+              final width = box.maxWidth >= 650
+                  ? (box.maxWidth - 16) / 2
+                  : box.maxWidth;
+              return Wrap(
+                spacing: 16,
+                children: [
+                  for (int i = 0; i < 4; i++)
+                    SizedBox(
+                      width: width,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: TextFormField(
+                          controller: fields[i],
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: InputDecoration(
+                            labelText: [
+                              'Продажи / месяц',
+                              'Средний чек, ₽',
+                              'Переменные затраты, %',
+                              'Постоянные расходы, ₽',
+                            ][i],
+                          ),
+                          validator: (s) {
+                            final v = parse(s);
+                            if (v == null || !v.isFinite || v < 0 || v > 1e12) {
+                              return 'Введите число от 0 до 1 трлн';
+                            }
+                            if (i == 0 && v != v.roundToDouble()) {
+                              return 'Введите целое число';
+                            }
+                            if (i == 2 && v > 100) return 'Допустимо 0–100%';
+                            return null;
+                          },
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
           FilledButton(
             onPressed: () async {
               if (form.currentState!.validate()) {
@@ -817,6 +875,7 @@ Widget hero(
   FinancialResult b,
   DashboardCubit c, {
   required VoidCallback onDemo,
+  required VoidCallback onStart,
 }) {
   final items = recommendations(b.input);
   final left = Column(
@@ -852,6 +911,16 @@ Widget hero(
         style: TextStyle(color: Colors.white70, fontSize: 16),
       ),
       const SizedBox(height: 20),
+      FilledButton.icon(
+        onPressed: onStart,
+        style: FilledButton.styleFrom(
+          backgroundColor: const Color(0xff83e5d5),
+          foregroundColor: navy,
+        ),
+        icon: const Icon(Icons.arrow_forward),
+        label: const Text('Диагностировать свой бизнес'),
+      ),
+      const SizedBox(height: 8),
       FilledButton.tonalIcon(
         onPressed: onDemo,
         icon: const Icon(Icons.auto_awesome),
